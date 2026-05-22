@@ -113,7 +113,6 @@ Stage-Wise-CMORL/
 | Go1 | Two-Hand Walk | `tasks/go1_twohand.yaml`           | `algos/comoppo/go1_twohand.yaml`             | — |
 | H1（人形） | Back-Flip | `tasks/h1_backflip.yaml`             | `algos/comoppo/h1_backflip.yaml`             | — |
 | H1 | Two-Hand Walk | `tasks/h1_twohand.yaml`              | `algos/comoppo/h1_twohand.yaml`              | — |
-| A1 legs | Back-Flip | `tasks/a1_legs_backflip.yaml`        | `algos/comoppo/a1_legs_backflip.yaml`        | — |
 | A1 legs | Back-Flip (h1 style) | `tasks/a1_legs_backflip_h1style.yaml` | `algos/comoppo/a1_legs_backflip_h1style.yaml` | — |
 | A1 legs | Side-Flip | `tasks/a1_legs_sideflip.yaml`        | `algos/comoppo/a1_legs_sideflip.yaml`        | — |
 
@@ -125,14 +124,14 @@ Stage-Wise-CMORL/
 
 完整训练 → 回放工作流由 `main_teacher.py` 提供。**Student 训练前必须先训完 teacher。**
 
-下面以 **A1 legs Back-Flip** 为运行示例（Unitree A1 的双腿子集做后空翻）。换其他任务时，只需把两个 yaml 路径替换成 [§3 任务表](#3-支持的任务) 中对应的一行即可。
+下面以 **A1 legs Back-Flip (h1 style)** 为运行示例（Unitree A1 的双腿子集做后空翻，奖励/状态对齐 H1 风格）。换其他任务时，只需把两个 yaml 路径替换成 [§3 任务表](#3-支持的任务) 中对应的一行即可。
 
 ### 4.1 训练
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/a1_legs_backflip.yaml \
-    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip_h1style.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip_h1style.yaml \
     --seed 1 \
     --gpu_idx 0 \
     --wandb
@@ -154,14 +153,14 @@ python main_teacher.py \
 | `--model_num` | 从指定步数 checkpoint 继续训练（0 = 从头开始） | 0 |
 | `--comment` | wandb run name 后缀，便于区分实验 | None |
 
-> 总训练步数由任务 yaml 的 `n_total_steps` 决定，例如 `tasks/a1_legs_backflip.yaml` 是 1e9 步。
+> 总训练步数由任务 yaml 的 `n_total_steps` 决定，例如 `tasks/a1_legs_backflip_h1style.yaml` 是 1e9 步。
 
 ### 4.2 后台运行（推荐用于长任务）
 
 ```bash
 nohup python main_teacher.py \
-    --task_cfg_path tasks/a1_legs_backflip.yaml \
-    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip_h1style.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip_h1style.yaml \
     --seed 1 --gpu_idx 0 --wandb \
     > train_a1_bf.log 2>&1 &
 ```
@@ -172,8 +171,8 @@ nohup python main_teacher.py \
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/a1_legs_backflip.yaml \
-    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip_h1style.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip_h1style.yaml \
     --seed 1 --gpu_idx 0 --wandb \
     --model_num 500000000
 ```
@@ -182,8 +181,8 @@ python main_teacher.py \
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/a1_legs_backflip.yaml \
-    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip_h1style.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip_h1style.yaml \
     --test --render \
     --seed 1 --gpu_idx 0 \
     --model_num 500000000
@@ -246,14 +245,14 @@ python eval_checkpoints.py
 脚本默认评估 H1，要评估 A1 只需把脚本头部几行改成 A1 对应的路径，例如：
 
 ```python
-TASK_CFG   = "tasks/a1_legs_backflip.yaml"
-ALGO_CFG   = "algos/comoppo/a1_legs_backflip.yaml"
+TASK_CFG   = "tasks/a1_legs_backflip_h1style.yaml"
+ALGO_CFG   = "algos/comoppo/a1_legs_backflip_h1style.yaml"
 SEED       = 1
 N_EPISODES = 20
 CHECKPOINTS = [100_000_000, 200_000_000, ..., 1_000_000_000]
 ```
 
-> 注意 `eval_checkpoints.py` 中还有两处 `h1backflip_comoppo` 的硬编码路径（`args.name` 和 `args.save_dir`），改成 `a1legsbackflip_comoppo` 即可对齐 §7 的目录命名规则。
+> 注意 `eval_checkpoints.py` 中还有两处 `h1backflip_comoppo` 的硬编码路径（`args.name` 和 `args.save_dir`），改成 `a1legsbackfliph1style_comoppo` 即可对齐 §7 的目录命名规则。
 
 输出形如：
 
@@ -272,7 +271,7 @@ CHECKPOINTS = [100_000_000, 200_000_000, ..., 1_000_000_000]
 
 ```
 results/
-└── {task_name}_{algo_name}/      # 例如 a1legsbackflip_comoppo、h1backflip_comoppo
+└── {task_name}_{algo_name}/      # 例如 a1legsbackfliph1style_comoppo、h1backflip_comoppo
     └── seed_{seed}/
         ├── checkpoint/
         │   └── model_{step}.pt   # 周期性保存的策略 checkpoint
