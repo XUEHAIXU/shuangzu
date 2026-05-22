@@ -125,12 +125,14 @@ Stage-Wise-CMORL/
 
 完整训练 → 回放工作流由 `main_teacher.py` 提供。**Student 训练前必须先训完 teacher。**
 
+下面以 **A1 legs Back-Flip** 为运行示例（Unitree A1 的双腿子集做后空翻）。换其他任务时，只需把两个 yaml 路径替换成 [§3 任务表](#3-支持的任务) 中对应的一行即可。
+
 ### 4.1 训练
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/h1_backflip.yaml \
-    --algo_cfg_path algos/comoppo/h1_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
     --seed 1 \
     --gpu_idx 0 \
     --wandb
@@ -152,26 +154,26 @@ python main_teacher.py \
 | `--model_num` | 从指定步数 checkpoint 继续训练（0 = 从头开始） | 0 |
 | `--comment` | wandb run name 后缀，便于区分实验 | None |
 
-> 总训练步数由任务 yaml 的 `n_total_steps` 决定，例如 `tasks/h1_backflip.yaml` 是 1e9 步。
+> 总训练步数由任务 yaml 的 `n_total_steps` 决定，例如 `tasks/a1_legs_backflip.yaml` 是 1e9 步。
 
 ### 4.2 后台运行（推荐用于长任务）
 
 ```bash
 nohup python main_teacher.py \
-    --task_cfg_path tasks/h1_backflip.yaml \
-    --algo_cfg_path algos/comoppo/h1_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
     --seed 1 --gpu_idx 0 --wandb \
-    > train_h1_bf.log 2>&1 &
+    > train_a1_bf.log 2>&1 &
 ```
 
 ### 4.3 断点续训
 
-`results/{task}_{algo}/seed_{seed}/checkpoint/` 下保存的最大 `model_*.pt` 即可作为 `--model_num`：
+`results/{task}_{algo}/seed_{seed}/checkpoint/` 下保存的最大 `model_*.pt` 即可作为 `--model_num`。以 A1 为例，假设已经训到 5e8 步：
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/h1_backflip.yaml \
-    --algo_cfg_path algos/comoppo/h1_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
     --seed 1 --gpu_idx 0 --wandb \
     --model_num 500000000
 ```
@@ -180,8 +182,8 @@ python main_teacher.py \
 
 ```bash
 python main_teacher.py \
-    --task_cfg_path tasks/h1_backflip.yaml \
-    --algo_cfg_path algos/comoppo/h1_backflip.yaml \
+    --task_cfg_path tasks/a1_legs_backflip.yaml \
+    --algo_cfg_path algos/comoppo/a1_legs_backflip.yaml \
     --test --render \
     --seed 1 --gpu_idx 0 \
     --model_num 500000000
@@ -203,7 +205,9 @@ python main_teacher.py \
 
 ## 5. Student 训练与回放
 
-Student 通过模仿一个已训完的 teacher 策略来学一个更精简的网络。**目前仓库中只有 `go1_backflip` 的 student 配置**，其他任务可参照其格式自行编写。
+Student 通过模仿一个已训完的 teacher 策略来学一个更精简的网络。**仓库中目前只有 `go1_backflip` 的 student 配置**，A1 / H1 任务暂未提供 student yaml；如需要可参照 [`algos/student/go1_backflip.yaml`](algos/student/go1_backflip.yaml) 自行复制一份并改 `teacher.model_num` 等字段。
+
+下面用唯一可用的 `go1_backflip` 演示工作流：
 
 ### 5.1 训练
 
@@ -233,21 +237,23 @@ python main_student.py \
 
 ## 6. 批量评估 checkpoint
 
-`eval_checkpoints.py` 用于一次性跑完一组 checkpoint，并打印每个的 backflip 成功率、失败率、阶段（stage）占比、平均 reward 等指标。默认评估的是 `h1_backflip`：
+`eval_checkpoints.py` 用于一次性跑完一组 checkpoint，并打印每个的 backflip 成功率、失败率、阶段（stage）占比、平均 reward 等指标：
 
 ```bash
 python eval_checkpoints.py
 ```
 
-修改脚本头部即可换任务 / 修改要评估的步数列表：
+脚本默认评估 H1，要评估 A1 只需把脚本头部几行改成 A1 对应的路径，例如：
 
 ```python
-TASK_CFG  = "tasks/h1_backflip.yaml"
-ALGO_CFG  = "algos/comoppo/h1_backflip.yaml"
-SEED      = 1
+TASK_CFG   = "tasks/a1_legs_backflip.yaml"
+ALGO_CFG   = "algos/comoppo/a1_legs_backflip.yaml"
+SEED       = 1
 N_EPISODES = 20
 CHECKPOINTS = [100_000_000, 200_000_000, ..., 1_000_000_000]
 ```
+
+> 注意 `eval_checkpoints.py` 中还有两处 `h1backflip_comoppo` 的硬编码路径（`args.name` 和 `args.save_dir`），改成 `a1legsbackflip_comoppo` 即可对齐 §7 的目录命名规则。
 
 输出形如：
 
@@ -262,11 +268,11 @@ CHECKPOINTS = [100_000_000, 200_000_000, ..., 1_000_000_000]
 
 ## 7. 输出目录与日志
 
-训练时会自动建立：
+训练时会自动建立（任务名 = `task.name` 全小写、去下划线）：
 
 ```
 results/
-└── {task_name}_{algo_name}/      # 例如 h1backflip_comoppo
+└── {task_name}_{algo_name}/      # 例如 a1legsbackflip_comoppo、h1backflip_comoppo
     └── seed_{seed}/
         ├── checkpoint/
         │   └── model_{step}.pt   # 周期性保存的策略 checkpoint
