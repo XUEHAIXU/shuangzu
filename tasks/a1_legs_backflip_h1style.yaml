@@ -1,0 +1,148 @@
+# used to create the object
+name: A1LegsBackflipH1Style
+
+backup_files: [
+    'tasks/a1_legs_backflip_h1style.yaml',
+    'tasks/a1_legs_backflip_h1style.py',
+]
+n_total_steps: 1000000000
+
+sim:
+    physics_engine: 'physx'
+    sim_dt: 0.005
+    con_dt: 0.02
+    substeps: 1
+    up_axis: "z"
+    use_gpu_pipeline: True
+    gravity: [0.0, 0.0, -9.81]
+    physx:
+        num_threads: 4
+        solver_type: 1
+        use_gpu: True
+        num_position_iterations: 4
+        num_velocity_iterations: 0
+        contact_offset: 0.01
+        rest_offset: 0.0
+        bounce_threshold_velocity: 0.5
+        max_depenetration_velocity: 1.0
+        default_buffer_size_multiplier: 5.0
+        max_gpu_contact_pairs: 8388608
+        num_subscenes: 4
+        contact_collection: 1
+
+env:
+    num_envs: 1024
+    env_spacing: 2.0
+    history_len: 10
+    enable_camera_sensors: False
+
+    reward_names: [com_pos, body_balance, vel, energy, style]
+    cost_names: [foot_contact, body_contact, joint_pos, joint_vel, joint_torque]
+    stage_names: [stand, sit, jump, air, land]
+
+    urdf_asset:
+        file: "A1-legs_V1/A1-legs_V1.urdf"
+        fix_base_link: false
+        flip_visual_attachments: false
+        armature: 0.01
+
+    terrain:
+        static_friction: 1.0
+        dynamic_friction: 1.0
+        restitution: 0.0
+        shape_friction: 1.0
+        shape_restitution: 0.0
+
+    body_names:
+        base: base
+        feet: [Link_L6, Link_R6]
+        terminate_touch: [base]
+        undesired_touch: [
+            Link_L1, Link_L2, Link_L3, Link_L4, Link_L5,
+            Link_R1, Link_R2, Link_R3, Link_R4, Link_R5,
+        ]
+
+    symmetry:
+        right_joints: [joint_R1, joint_R2, joint_R3, joint_R4, joint_R5, joint_R6]
+        left_joints:  [joint_L1, joint_L2, joint_L3, joint_L4, joint_L5, joint_L6]
+        # pitch, roll, yaw, knee, ankle_pitch, ankle_roll
+        mirror_signs: [1.0, -1.0, -1.0, 1.0, 1.0, -1.0]
+
+    default_joint_positions:
+        joint_R1: 0.15
+        joint_R2: 0.0
+        joint_R3: 0.0
+        joint_R4: -0.30
+        joint_R5: 0.15
+        joint_R6: 0.0
+        joint_L1: 0.15
+        joint_L2: 0.0
+        joint_L3: 0.0
+        joint_L4: -0.30
+        joint_L5: 0.15
+        joint_L6: 0.0
+
+    sit_joint_positions:
+        joint_R1: 0.70
+        joint_R2: 0.0
+        joint_R3: 0.0
+        joint_R4: -1.70
+        joint_R5: 1.00
+        joint_R6: 0.0
+        joint_L1: 0.70
+        joint_L2: 0.0
+        joint_L3: 0.0
+        joint_L4: -1.70
+        joint_L5: 1.00
+        joint_L6: 0.0
+
+    init_base_pose:
+        pos: [0.0, 0.0, 0.55]
+        quat: [0.0, 0.0, 0.0, 1.0]
+        lin_vel: [0.0, 0.0, 0.0]
+        ang_vel: [0.0, 0.0, 0.0]
+
+    control:
+        stiffness:
+            joint_R1: 90.0
+            joint_R2: 70.0
+            joint_R3: 60.0
+            joint_R4: 110.0
+            joint_R5: 35.0
+            joint_R6: 25.0
+            joint_L1: 90.0
+            joint_L2: 70.0
+            joint_L3: 60.0
+            joint_L4: 110.0
+            joint_L5: 35.0
+            joint_L6: 25.0
+        damping:
+            joint_R1: 2.5
+            joint_R2: 2.0
+            joint_R3: 1.5
+            joint_R4: 3.0
+            joint_R5: 1.0
+            joint_R6: 0.8
+            joint_L1: 2.5
+            joint_L2: 2.0
+            joint_L3: 1.5
+            joint_L4: 3.0
+            joint_L5: 1.0
+            joint_L6: 0.8
+        action_scale: 0.25
+        action_smooth_weight: 0.5
+
+    learn:
+        episode_length_s: 10.0
+        gait_frequency: 3
+        stand_height: 0.50
+        sit_height: 0.42
+        air_height: 0.38
+        max_jump_height: 0.95
+        jump_height_offset: 0.30
+        land_duration_s: 0.2  # h1-style: short landing window, then back to stand
+        joint_pos_limit:
+            upper: [1.04, 0.26, 0.8, 0.0, 1.0, 0.52, 1.04, 1.2, 0.8, 0.0, 1.0, 0.52]
+            lower: [-1.04, -1.2, -0.8, -1.92, -0.52, -0.52, -1.04, -0.26, -0.8, -1.92, -0.52, -0.52]
+        joint_vel_upper: [36, 36, 36, 36, 120, 120, 36, 36, 36, 36, 120, 120]
+        joint_torque_upper: [80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80]
